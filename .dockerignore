@@ -1,0 +1,8 @@
+.git
+backend/data
+backend/static
+deploy/data
+deploy/config.yaml
+deploy/ssl
+frontend/dist
+frontend/node_modules

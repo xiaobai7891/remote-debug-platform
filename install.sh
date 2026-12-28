@@ -93,110 +93,18 @@ configure_firewall() {
         ufw allow 80/tcp
         ufw allow 443/tcp
         ufw allow 3000/tcp
-        ufw allow 10000:60000/tcp
+        ufw allow 10000:10099/tcp
         log_success "UFW 防火墙已配置"
     elif command -v firewall-cmd &> /dev/null; then
         firewall-cmd --permanent --add-port=80/tcp
         firewall-cmd --permanent --add-port=443/tcp
         firewall-cmd --permanent --add-port=3000/tcp
-        firewall-cmd --permanent --add-port=10000-60000/tcp
+        firewall-cmd --permanent --add-port=10000-10099/tcp
         firewall-cmd --reload
         log_success "Firewalld 防火墙已配置"
     else
-        log_warn "未检测到防火墙，请手动开放端口 80, 443, 3000, 10000-60000"
+        log_warn "未检测到防火墙，请手动开放端口 80, 443, 3000, 10000-10099"
     fi
-}
-
-# 生成配置
-generate_config() {
-    local install_dir=$1
-    local domain=$2
-    local jwt_secret=$(openssl rand -hex 32)
-    local admin_password=$3
-
-    log_info "生成配置文件..."
-
-    # 后端配置
-    cat > "$install_dir/config.yaml" << EOF
-server:
-  http_port: 3000
-  ws_port: 3001
-
-database:
-  path: "./data/app.db"
-
-port_pool:
-  min: 10000
-  max: 60000
-
-jwt:
-  secret: "$jwt_secret"
-  expire_hours: 168
-
-pricing:
-  port_per_day: 1.0
-
-admin:
-  username: "admin"
-  password: "$admin_password"
-EOF
-
-    # Docker Compose 配置
-    cat > "$install_dir/docker-compose.yml" << EOF
-version: '3.8'
-
-services:
-  app:
-    image: ghcr.io/your-username/remote-debug-platform:latest
-    container_name: remote-debug-platform
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-      - "10000-60000:10000-60000"
-    volumes:
-      - ./data:/app/data
-      - ./config.yaml:/app/config.yaml
-    environment:
-      - TZ=Asia/Shanghai
-
-  nginx:
-    image: nginx:alpine
-    container_name: remote-debug-nginx
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf
-      - ./ssl:/etc/nginx/ssl
-    depends_on:
-      - app
-EOF
-
-    # Nginx 配置
-    cat > "$install_dir/nginx.conf" << EOF
-server {
-    listen 80;
-    server_name $domain;
-
-    location / {
-        proxy_pass http://app:3000;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-    }
-
-    location /ws {
-        proxy_pass http://app:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host \$host;
-    }
-}
-EOF
-
-    log_success "配置文件已生成"
 }
 
 # 本地构建部署
@@ -226,7 +134,7 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
-      - "10000-60000:10000-60000"
+      - "10000-10099:10000-10099"
     volumes:
       - ./deploy/data:/app/data
       - ./deploy/config.yaml:/app/config.yaml
@@ -269,8 +177,8 @@ show_info() {
     echo "  管理员账号: admin"
     echo "  管理员密码: $admin_password"
     echo ""
-    echo "  数据目录: /opt/remote-debug/data"
-    echo "  配置文件: /opt/remote-debug/config.yaml"
+    echo "  数据目录: $(pwd)/deploy/data"
+    echo "  配置文件: $(pwd)/deploy/config.yaml"
     echo ""
     echo "  常用命令:"
     echo "    查看日志: docker-compose logs -f"
@@ -308,7 +216,7 @@ database:
 
 port_pool:
   min: 10000
-  max: 60000
+  max: 10099
 
 jwt:
   secret: "$jwt_secret"

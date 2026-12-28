@@ -76,10 +76,9 @@ func Get() *Config {
 			},
 			PortPool: PortPoolConfig{
 				Min: 10000,
-				Max: 60000,
+				Max: 10099,
 			},
 			JWT: JWTConfig{
-				Secret:      "remote-debug-secret-key-2024",
 				ExpireHours: 168,
 			},
 			Pricing: PricingConfig{
@@ -87,7 +86,6 @@ func Get() *Config {
 			},
 			Admin: AdminConfig{
 				Username: "admin",
-				Password: "admin123",
 			},
 		}
 	}
@@ -105,10 +103,9 @@ func SetDefault() {
 		},
 		PortPool: PortPoolConfig{
 			Min: 10000,
-			Max: 60000,
+			Max: 10099,
 		},
 		JWT: JWTConfig{
-			Secret:      "remote-debug-secret-key-2024",
 			ExpireHours: 168,
 		},
 		Pricing: PricingConfig{
@@ -116,7 +113,6 @@ func SetDefault() {
 		},
 		Admin: AdminConfig{
 			Username: "admin",
-			Password: "admin123",
 		},
 	}
 }

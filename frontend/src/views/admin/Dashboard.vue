@@ -242,7 +242,7 @@
                 <span class="label-icon">></span>
                 PORT_RANGE
               </div>
-              <div class="row-value">10000 - 60000</div>
+              <div class="row-value">{{ portRange }}</div>
             </div>
 
             <div class="status-row">
@@ -325,6 +325,7 @@ import dayjs from 'dayjs'
 const loading = ref(false)
 const stats = ref({})
 const lastUpdated = ref('')
+const portRange = ref('-')
 
 const portUsagePercent = computed(() => {
   const total = stats.value.port_count || 1
@@ -358,8 +359,16 @@ async function fetchStats() {
   }
 }
 
+async function fetchPortRange() {
+  const res = await api.admin.getConfig()
+  if (res.code === 0) {
+    portRange.value = `${res.data.port_pool.min} - ${res.data.port_pool.max}`
+  }
+}
+
 onMounted(() => {
   fetchStats()
+  fetchPortRange()
 })
 </script>
 

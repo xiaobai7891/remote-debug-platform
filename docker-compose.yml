@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
-      - "10000-60000:10000-60000"
+      - "10000-10099:10000-10099"
     volumes:
       - ./deploy/data:/app/data
       - ./deploy/config.yaml:/app/config.yaml

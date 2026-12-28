@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.21"
+          cache-dependency-path: backend/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start with Docker Compose
+        run: |
+          cp backend/config.yaml deploy/config.yaml
+          docker compose up -d --build
+      - name: Check the web page, the API and the generated admin password
+        run: |
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost/health
+          curl -fsS http://localhost/ | grep -q 'id="app"'
+          password=$(docker compose logs app | sed -n 's/.*初始密码: \([^（]*\)（.*/\1/p')
+          test -n "$password"
+          curl -fsS http://localhost/api/auth/login -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$password\"}" | grep -q '"token"'
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs

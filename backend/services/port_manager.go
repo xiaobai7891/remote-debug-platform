@@ -45,6 +45,14 @@ type DeviceConnection struct {
 	Conn       *websocket.Conn
 	Protocol   protocols.Protocol
 	ConnectedAt time.Time
+	writeMu    sync.Mutex
+}
+
+// write 串行写入，websocket.Conn 不支持并发写
+func (dc *DeviceConnection) write(data []byte) error {
+	dc.writeMu.Lock()
+	defer dc.writeMu.Unlock()
+	return dc.Conn.WriteMessage(websocket.TextMessage, data)
 }
 
 func GetPortManager() *PortManager {
@@ -190,9 +198,6 @@ func (pm *PortManager) handleConnection(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	// 获取协议适配器
-	protocol := protocols.GetProtocol(port.Protocol)
-
 	// 等待认证消息
 	conn.SetReadDeadline(time.Now().Add(30 * time.Second))
 	_, message, err := conn.ReadMessage()
@@ -202,6 +207,15 @@ func (pm *PortManager) handleConnection(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	conn.SetReadDeadline(time.Time{})
+
+	// 密钥和协议可能在监听期间被修改，以数据库为准
+	port, err = models.GetPortByID(port.ID)
+	if err != nil {
+		log.Printf("读取端口配置失败: %v", err)
+		conn.Close()
+		return
+	}
+	protocol := protocols.GetProtocol(port.Protocol)
 
 	// 解析认证消息
 	authResult, err := protocol.Authenticate(message, port.Token)
@@ -257,21 +271,27 @@ func (pm *PortManager) handleConnection(w http.ResponseWriter, r *http.Request, 
 	models.AddDeviceLog(device.ID, "info", "设备上线")
 
 	// 处理消息
-	pm.handleMessages(conn, port, device, protocol)
+	pm.handleMessages(dc, device)
 
-	// 断开连接处理
+	// 断开连接处理。设备可能已用新连接重连，此时旧连接退出不能影响新连接
 	pc.mu.Lock()
-	delete(pc.devices, authResult.DeviceID)
+	isCurrent := pc.devices[authResult.DeviceID] == dc
+	if isCurrent {
+		delete(pc.devices, authResult.DeviceID)
+	}
 	pc.mu.Unlock()
+	if !isCurrent {
+		return
+	}
 
 	device.SetOffline()
 	models.AddDeviceLog(device.ID, "info", "设备下线")
 	log.Printf("设备断开: %s (%s)", device.DeviceName, device.DeviceID)
 }
 
-func (pm *PortManager) handleMessages(conn *websocket.Conn, port *models.Port, device *models.Device, protocol protocols.Protocol) {
+func (pm *PortManager) handleMessages(dc *DeviceConnection, device *models.Device) {
 	for {
-		_, message, err := conn.ReadMessage()
+		_, message, err := dc.Conn.ReadMessage()
 		if err != nil {
 			break
 		}
@@ -287,7 +307,7 @@ func (pm *PortManager) handleMessages(conn *websocket.Conn, port *models.Port, d
 		switch msgType {
 		case "ping":
 			// 心跳
-			conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"pong"}`))
+			dc.write([]byte(`{"type":"pong"}`))
 		case "log":
 			// 日志
 			level, _ := msg["level"].(string)
@@ -306,7 +326,7 @@ func (pm *PortManager) handleMessages(conn *websocket.Conn, port *models.Port, d
 			models.AddDeviceLog(device.ID, "info", "截图完成: "+data[:min(len(data), 50)]+"...")
 		default:
 			// 其他消息由协议处理
-			protocol.HandleMessage(msg)
+			dc.Protocol.HandleMessage(msg)
 		}
 	}
 }
@@ -334,7 +354,7 @@ func (pm *PortManager) SendToDevice(port int, deviceID string, message interface
 		return err
 	}
 
-	return dc.Conn.WriteMessage(websocket.TextMessage, data)
+	return dc.write(data)
 }
 
 // BroadcastToPort 向端口所有设备广播消息
@@ -356,7 +376,7 @@ func (pm *PortManager) BroadcastToPort(port int, message interface{}) error {
 	defer pc.mu.RUnlock()
 
 	for _, dc := range pc.devices {
-		dc.Conn.WriteMessage(websocket.TextMessage, data)
+		dc.write(data)
 	}
 
 	return nil

@@ -35,7 +35,7 @@
 ```bash
 cd backend
 go mod tidy
-go run main.go
+go run .
 ```
 
 ### 前端

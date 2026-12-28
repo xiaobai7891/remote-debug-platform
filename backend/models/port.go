@@ -128,13 +128,24 @@ func (p *Port) Update() error {
 }
 
 func (p *Port) Delete() error {
-	// 先删除关联的设备
-	_, err := DB.Exec(`DELETE FROM devices WHERE port_id = ?`, p.ID)
+	tx, err := DB.Begin()
 	if err != nil {
 		return err
 	}
-	_, err = DB.Exec(`DELETE FROM ports WHERE id = ?`, p.ID)
-	return err
+	defer tx.Rollback()
+
+	// 外键约束要求按 日志 -> 设备 -> 端口 的顺序删除
+	_, err = tx.Exec(`DELETE FROM device_logs WHERE device_id IN (SELECT id FROM devices WHERE port_id = ?)`, p.ID)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`DELETE FROM devices WHERE port_id = ?`, p.ID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`DELETE FROM ports WHERE id = ?`, p.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (p *Port) Renew(days int) error {
@@ -161,9 +172,10 @@ func IsPortUsed(port int) (bool, error) {
 }
 
 func GetExpiredPorts() ([]*Port, error) {
+	// expire_at 带本地时区存储，用 datetime() 统一换算成 UTC 再比较
 	rows, err := DB.Query(
 		`SELECT id, user_id, port, protocol, name, token, status, expire_at, created_at
-		 FROM ports WHERE status = 'active' AND expire_at < CURRENT_TIMESTAMP`,
+		 FROM ports WHERE status = 'active' AND datetime(expire_at) < datetime('now')`,
 	)
 	if err != nil {
 		return nil, err

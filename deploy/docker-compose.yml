@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"       # HTTP API
-      - "10000-60000:10000-60000"  # 动态端口池
+      - "10000-10099:10000-10099"  # 动态端口池
     volumes:
       - ./data:/app/data  # 数据持久化
       - ./config.yaml:/app/config.yaml  # 配置文件

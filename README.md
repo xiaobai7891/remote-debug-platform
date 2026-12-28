@@ -1,18 +1,20 @@
 # 🚀 远程调试 SaaS 平台
 
+[English](README.en.md)
+
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)](https://golang.org)
 [![Vue](https://img.shields.io/badge/Vue-3.4+-4FC08D?logo=vue.js)](https://vuejs.org)
 
 一个支持 Auto.js、懒人精灵、EasyClick 等自动化工具的远程调试平台，支持多用户、端口动态分配、计费等功能。
 
-![Dashboard Preview](docs/images/dashboard.png)
+![端口管理页面](docs/images/ports.png)
 
 ## ✨ 功能特性
 
 - 🔐 **用户系统** - 注册、登录、JWT 认证、权限管理
-- 🔌 **端口管理** - 动态分配、自动续费、一键更换、状态监控
-- 📱 **设备管理** - 实时上下线、延迟检测、远程执行代码、日志查看
+- 🔌 **端口管理** - 动态分配、续费、一键更换、状态监控
+- 📱 **设备管理** - 实时上下线、远程执行代码、日志查看
 - 💰 **计费系统** - 余额管理、消费记录、灵活定价
 - 🛠 **管理后台** - 用户管理、充值、数据统计、系统监控
 - 🔗 **多协议支持** - Auto.js、懒人精灵、EasyClick、通用 WebSocket
@@ -23,7 +25,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/your-username/remote-debug-platform.git
+git clone https://github.com/xiaobai7891/remote-debug-platform.git
 cd remote-debug-platform
 
 # 一键部署
@@ -31,18 +33,23 @@ chmod +x install.sh
 sudo ./install.sh
 ```
 
+脚本会安装 Docker、生成随机密钥并启动服务，结束时显示访问地址和管理员密码。
+
 ### Windows
 
-```bash
-# 克隆项目后，双击运行
-install.bat
-```
+先安装并启动 Docker Desktop，克隆项目后双击运行 `install.bat`。
 
 ### 手动部署
 
 ```bash
-# 使用 Docker Compose
-docker-compose up -d
+# 准备配置文件，按需修改
+cp backend/config.yaml deploy/config.yaml
+
+# 构建并启动
+docker compose up -d --build
+
+# 查看自动生成的管理员密码（只在首次启动时显示一次）
+docker compose logs app | grep 初始密码
 
 # 访问 http://localhost
 ```
@@ -53,9 +60,8 @@ docker-compose up -d
 
 ```bash
 cd backend
-go mod tidy
-go run main.go
-# 服务运行在 http://localhost:3000
+go run .
+# 服务运行在 http://localhost:3000，首次启动时日志里会显示管理员密码
 ```
 
 ### 前端
@@ -69,7 +75,7 @@ npm run dev
 
 ## ⚙️ 配置说明
 
-编辑 `backend/config.yaml` 或 `deploy/config.yaml`:
+本地开发编辑 `backend/config.yaml`，Docker 部署编辑 `deploy/config.yaml`，改完重启服务生效:
 
 ```yaml
 server:
@@ -77,15 +83,26 @@ server:
 
 port_pool:
   min: 10000                # 端口池起始
-  max: 60000                # 端口池结束
+  max: 10099                # 端口池结束
+
+jwt:
+  secret: ""                # 留空则自动生成并保存在数据库里
 
 pricing:
   port_per_day: 1.0         # 每端口每天价格
 
 admin:
   username: "admin"         # 管理员用户名
-  password: "admin123"      # 管理员密码（首次部署后请修改）
+  password: ""              # 留空则首次启动时随机生成
 ```
+
+默认开放 100 个端口。需要更多时，同时修改 `port_pool`、`docker-compose.yml` 里的端口映射和防火墙规则。Docker 会为每个映射的端口单独启动进程，范围不要设得太大。
+
+## 🔒 安全提示
+
+- 平台可以在已连接的设备上执行任意代码。只接入你自己的或已获得授权的设备，不要公开端口的连接密钥。
+- 旧版本的默认密码 `admin123` 和示例 JWT 密钥是公开的。升级后不再使用示例 JWT 密钥，用户需要重新登录；如果管理员密码仍是 `admin123`，启动日志会给出警告，请立即修改。
+- 对公网开放时，请给网页配置 HTTPS，参考 `deploy/nginx.conf` 里的示例。
 
 ## 📱 客户端接入
 
@@ -120,7 +137,6 @@ ws.on("message", function(msg) {
 
 - [API 文档](docs/API.md)
 - [客户端接入文档](docs/CLIENT.md)
-- [部署文档](docs/DEPLOY.md)
 
 ## 🏗 项目结构
 
