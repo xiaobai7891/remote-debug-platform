@@ -65,9 +65,6 @@ if not exist "deploy\ssl" mkdir "deploy\ssl"
 :: 生成配置文件
 echo [INFO] 生成配置文件...
 
-:: 生成 JWT Secret (简化版)
-set "JWT_SECRET=%RANDOM%%RANDOM%%RANDOM%%RANDOM%"
-
 (
 echo server:
 echo   http_port: 3000
@@ -78,10 +75,10 @@ echo   path: "./data/app.db"
 echo.
 echo port_pool:
 echo   min: 10000
-echo   max: 60000
+echo   max: 10099
 echo.
 echo jwt:
-echo   secret: "%JWT_SECRET%"
+echo   secret: ""
 echo   expire_hours: 168
 echo.
 echo pricing:

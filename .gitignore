@@ -9,6 +9,9 @@
 
 # Data
 backend/data/
+backend/static/
+deploy/data/
+deploy/config.yaml
 *.db
 
 # Node
