@@ -229,8 +229,8 @@ async function fetchStats() {
     const res = await userStore.refreshProfile()
     if (res?.data) {
       stats.value = {
-        ports: res.data.active_port_count || 0,
-        devices: res.data.online_device_count || 0
+        ports: res.data.stats.active_port_count || 0,
+        devices: res.data.stats.online_device_count || 0
       }
     }
   } catch (e) {
