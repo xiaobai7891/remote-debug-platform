@@ -102,7 +102,18 @@ admin:
 
 - 平台可以在已连接的设备上执行任意代码。只接入你自己的或已获得授权的设备，不要公开端口的连接密钥。
 - 旧版本的默认密码 `admin123` 和示例 JWT 密钥是公开的。升级后不再使用示例 JWT 密钥，用户需要重新登录；如果管理员密码仍是 `admin123`，启动日志会给出警告，请立即修改。
-- 对公网开放时，请给网页配置 HTTPS，参考 `deploy/nginx.conf` 里的示例。
+- 对公网开放时，请给网页启用 HTTPS，步骤见下一节。
+
+## 🔑 启用 HTTPS
+
+默认只使用 80 端口，不占用 443。
+
+1. 把证书和私钥放到 `deploy/ssl/cert.pem` 和 `deploy/ssl/key.pem`。
+2. 取消 `deploy/nginx.conf` 末尾 HTTPS 示例的注释，并改成你的域名。一键脚本会重写这个文件，看不到示例时用 `git show HEAD:deploy/nginx.conf` 查看，再复制进去。
+3. 取消 `docker-compose.yml` 里 `443:443` 那一行的注释。
+4. 运行 `docker compose up -d --force-recreate nginx`，并确认防火墙放行 443。
+
+重新运行一键脚本会覆盖第 2、3 步的修改。旧版本默认映射了 443，已经启用 HTTPS 的，升级后要重做第 3 步。
 
 ## 📱 客户端接入
 
