@@ -12,15 +12,21 @@ import (
 
 // GetDevices 获取设备列表
 func GetDevices(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-
-	devices, err := models.GetUserDevices(userID)
+	result, err := userDeviceList(middleware.GetUserID(c))
 	if err != nil {
 		utils.InternalError(c, "获取设备列表失败")
 		return
 	}
+	utils.Success(c, result)
+}
 
-	// 附加端口信息
+// userDeviceList 返回用户的设备，附加端口号
+func userDeviceList(userID int64) ([]gin.H, error) {
+	devices, err := models.GetUserDevices(userID)
+	if err != nil {
+		return nil, err
+	}
+
 	result := make([]gin.H, 0)
 	for _, d := range devices {
 		port, _ := models.GetPortByID(d.PortID)
@@ -42,7 +48,7 @@ func GetDevices(c *gin.Context) {
 		})
 	}
 
-	utils.Success(c, result)
+	return result, nil
 }
 
 // GetDevice 获取设备详情

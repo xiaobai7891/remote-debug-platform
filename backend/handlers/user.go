@@ -143,13 +143,13 @@ func GetDashboard(c *gin.Context) {
 	stats, _ := models.GetUserStats(userID)
 
 	// 获取端口列表
-	ports, _ := models.GetUserPorts(userID)
+	ports, _ := userPortList(userID)
 
 	// 获取在线设备
-	devices, _ := models.GetUserDevices(userID)
-	onlineDevices := make([]*models.Device, 0)
+	devices, _ := userDeviceList(userID)
+	onlineDevices := make([]gin.H, 0)
 	for _, d := range devices {
-		if d.Status == "online" {
+		if d["status"] == "online" {
 			onlineDevices = append(onlineDevices, d)
 		}
 	}

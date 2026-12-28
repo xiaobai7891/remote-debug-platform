@@ -45,7 +45,7 @@
       </div>
       <div class="stat-item">
         <span class="stat-label">AVG_LATENCY</span>
-        <span class="stat-value latency">{{ avgLatency }}ms</span>
+        <span class="stat-value latency">{{ avgLatency ? `${avgLatency}ms` : '-' }}</span>
       </div>
     </div>
 
@@ -105,7 +105,7 @@
             <div class="info-item">
               <span class="info-label">LATENCY</span>
               <span class="info-value" :class="getPingClass(device.last_ping)">
-                {{ device.last_ping || 0 }}ms
+                {{ device.last_ping ? `${device.last_ping}ms` : '-' }}
               </span>
             </div>
             <div class="info-item">
@@ -240,7 +240,7 @@
             <div class="info-card">
               <span class="card-label">LATENCY</span>
               <span class="card-value" :class="getPingClass(selectedDevice?.last_ping)">
-                {{ selectedDevice?.last_ping || 0 }}ms
+                {{ selectedDevice?.last_ping ? `${selectedDevice.last_ping}ms` : '-' }}
               </span>
             </div>
             <div class="info-card">

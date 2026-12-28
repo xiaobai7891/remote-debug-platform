@@ -14,7 +14,7 @@ The web interface is in Chinese.
 
 - **Users**: sign-up, login, JWT authentication, admin role
 - **Ports**: allocated per user, with renewal, port change and token reset
-- **Devices**: online status, remote code execution, logs
+- **Devices**: online status, latency, remote code execution, logs
 - **Billing**: balances, charges per port and day, order history
 - **Admin pages**: users, top-ups, ports, devices, statistics
 - **Protocols**: Auto.js, LazyMan, EasyClick, generic WebSocket

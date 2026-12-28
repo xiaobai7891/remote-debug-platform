@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -53,6 +54,39 @@ func (dc *DeviceConnection) write(data []byte) error {
 	dc.writeMu.Lock()
 	defer dc.writeMu.Unlock()
 	return dc.Conn.WriteMessage(websocket.TextMessage, data)
+}
+
+const pingInterval = 30 * time.Second
+
+// measureLatency 定期发送 WebSocket ping，用客户端自动回复的 pong 计算往返延迟。
+// 延迟为 0 表示还没有测到，所以不足 1 毫秒的按 1 毫秒记录。
+func (dc *DeviceConnection) measureLatency(device *models.Device, stop <-chan struct{}) {
+	dc.Conn.SetPongHandler(func(sentAt string) error {
+		nanos, err := strconv.ParseInt(sentAt, 10, 64)
+		if err != nil {
+			return nil // 不是对本服务 ping 的回复
+		}
+		latency := time.Since(time.Unix(0, nanos)).Milliseconds()
+		device.UpdatePing(int(max(latency, 1)))
+		return nil
+	})
+
+	go func() {
+		ticker := time.NewTicker(pingInterval)
+		defer ticker.Stop()
+		for {
+			now := time.Now()
+			payload := strconv.FormatInt(now.UnixNano(), 10)
+			if err := dc.Conn.WriteControl(websocket.PingMessage, []byte(payload), now.Add(10*time.Second)); err != nil {
+				return
+			}
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
 }
 
 func GetPortManager() *PortManager {
@@ -270,8 +304,12 @@ func (pm *PortManager) handleConnection(w http.ResponseWriter, r *http.Request, 
 	// 记录日志
 	models.AddDeviceLog(device.ID, "info", "设备上线")
 
+	stop := make(chan struct{})
+	dc.measureLatency(device, stop)
+
 	// 处理消息
 	pm.handleMessages(dc, device)
+	close(stop)
 
 	// 断开连接处理。设备可能已用新连接重连，此时旧连接退出不能影响新连接
 	pc.mu.Lock()

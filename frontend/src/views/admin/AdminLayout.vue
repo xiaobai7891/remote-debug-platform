@@ -45,24 +45,6 @@
         </router-link>
       </nav>
 
-      <!-- System Status -->
-      <div class="system-status">
-        <div class="status-header">
-          <span class="status-dot"></span>
-          <span>SYSTEM_STATUS</span>
-        </div>
-        <div class="status-items">
-          <div class="status-item">
-            <span class="item-label">CPU:</span>
-            <span class="item-value">{{ systemLoad }}%</span>
-          </div>
-          <div class="status-item">
-            <span class="item-label">MEM:</span>
-            <span class="item-value">{{ memoryUsage }}%</span>
-          </div>
-        </div>
-      </div>
-
       <!-- Back to Frontend -->
       <router-link to="/" class="back-link">
         <el-icon><Back /></el-icon>
@@ -91,15 +73,6 @@
         </div>
 
         <div class="header-right">
-          <!-- Notifications -->
-          <div class="header-notifications">
-            <el-badge :value="3" :max="9" class="notification-badge">
-              <button class="notification-btn">
-                <el-icon><Bell /></el-icon>
-              </button>
-            </el-badge>
-          </div>
-
           <!-- User Dropdown -->
           <el-dropdown @command="handleCommand" trigger="click">
             <div class="user-menu">
@@ -144,9 +117,6 @@
           <span class="footer-separator">|</span>
           <span class="footer-text">REMOTE_DEBUG_ADMIN_PANEL</span>
         </div>
-        <div class="footer-right">
-          <span class="footer-text">SESSION: {{ sessionId }}</span>
-        </div>
       </footer>
     </div>
   </div>
@@ -157,7 +127,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../../stores/user'
 import {
-  UserFilled, ArrowDown, Back, Clock, Bell, Monitor, User, SwitchButton,
+  UserFilled, ArrowDown, Back, Clock, Monitor, User, SwitchButton,
   DataAnalysis, Connection, Iphone, Wallet, Tools, Warning
 } from '@element-plus/icons-vue'
 
@@ -166,9 +136,6 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const currentTime = ref('')
-const systemLoad = ref(23)
-const memoryUsage = ref(45)
-const sessionId = ref('')
 
 const navItems = [
   { path: '/admin', label: '数据概览', code: 'DASH', icon: DataAnalysis },
@@ -207,29 +174,15 @@ function updateTime() {
   currentTime.value = now.toLocaleTimeString('zh-CN', { hour12: false })
 }
 
-function generateSessionId() {
-  return Math.random().toString(36).substring(2, 10).toUpperCase()
-}
-
-function updateSystemStats() {
-  // Simulate system stats
-  systemLoad.value = Math.floor(15 + Math.random() * 30)
-  memoryUsage.value = Math.floor(40 + Math.random() * 25)
-}
-
 let timeInterval
-let statsInterval
 
 onMounted(() => {
   updateTime()
-  sessionId.value = generateSessionId()
   timeInterval = setInterval(updateTime, 1000)
-  statsInterval = setInterval(updateSystemStats, 5000)
 })
 
 onUnmounted(() => {
   clearInterval(timeInterval)
-  clearInterval(statsInterval)
 })
 </script>
 
@@ -397,61 +350,6 @@ onUnmounted(() => {
   color: #f97316;
 }
 
-/* System Status */
-.system-status {
-  margin: 16px 20px;
-  padding: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.status-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--neon-green);
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--neon-green);
-  box-shadow: 0 0 8px var(--neon-green);
-  animation: pulse-dot 2s ease-in-out infinite;
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-.status-items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.status-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.item-label {
-  color: var(--text-muted);
-}
-
-.item-value {
-  color: var(--neon-cyan);
-}
-
 /* Back Link */
 .back-link {
   display: flex;
@@ -553,30 +451,6 @@ onUnmounted(() => {
   gap: 16px;
 }
 
-.notification-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.notification-btn:hover {
-  border-color: #f97316;
-  color: #f97316;
-}
-
-.notification-badge :deep(.el-badge__content) {
-  background: #ef4444;
-  border: none;
-}
-
 /* User Menu */
 .user-menu {
   display: flex;
@@ -647,8 +521,7 @@ onUnmounted(() => {
   padding: 0 24px;
 }
 
-.footer-left,
-.footer-right {
+.footer-left {
   display: flex;
   align-items: center;
   gap: 12px;

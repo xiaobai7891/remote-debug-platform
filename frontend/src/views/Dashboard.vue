@@ -97,7 +97,7 @@
               </div>
               <div class="device-stats">
                 <span class="device-ping" :class="getPingClass(device.last_ping)">
-                  {{ device.last_ping || 0 }}ms
+                  {{ device.last_ping ? `${device.last_ping}ms` : '-' }}
                 </span>
               </div>
             </div>

@@ -316,6 +316,8 @@ ws.connect({
 {"type": "pong"}
 ```
 
+服务端每 30 秒发送一次 WebSocket 标准 ping 帧，用来测量延迟。大多数 WebSocket 库会自动回复；不回复也能正常使用，只是界面上不显示延迟。
+
 ### 日志上报
 
 ```json

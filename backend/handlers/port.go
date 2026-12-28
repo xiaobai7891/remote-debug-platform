@@ -28,15 +28,21 @@ type RenewPortRequest struct {
 
 // GetPorts 获取端口列表
 func GetPorts(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-
-	ports, err := models.GetUserPorts(userID)
+	result, err := userPortList(middleware.GetUserID(c))
 	if err != nil {
 		utils.InternalError(c, "获取端口列表失败")
 		return
 	}
+	utils.Success(c, result)
+}
 
-	// 附加在线设备数
+// userPortList 返回用户的端口，附加在线设备数
+func userPortList(userID int64) ([]gin.H, error) {
+	ports, err := models.GetUserPorts(userID)
+	if err != nil {
+		return nil, err
+	}
+
 	result := make([]gin.H, 0)
 	for _, p := range ports {
 		devices, _ := models.GetOnlineDevices(p.ID)
@@ -53,7 +59,7 @@ func GetPorts(c *gin.Context) {
 		})
 	}
 
-	utils.Success(c, result)
+	return result, nil
 }
 
 // CreatePort 申请新端口
