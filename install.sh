@@ -147,7 +147,7 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
-      - "443:443"
+      # - "443:443"  # 启用 HTTPS 时取消注释
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf
       - ./deploy/ssl:/etc/nginx/ssl

@@ -95,7 +95,18 @@ The server replies with `auth_success`, then sends `{"type": "exec", "code": "..
 
 - The platform runs arbitrary code on connected devices. Connect only devices you own or are authorised to use, and keep port tokens private.
 - Earlier versions shipped a public default password (`admin123`) and a sample JWT secret. The sample secret is no longer used, so users have to log in again after upgrading. If the admin password is still `admin123`, the server logs a warning at startup: change it right away.
-- Put HTTPS in front of the web page before exposing it to the internet. `deploy/nginx.conf` has an example.
+- Enable HTTPS for the web page before exposing it to the internet, as described below.
+
+## Enable HTTPS
+
+By default only port 80 is used and 443 stays free.
+
+1. Put the certificate and key at `deploy/ssl/cert.pem` and `deploy/ssl/key.pem`.
+2. Uncomment the HTTPS example at the end of `deploy/nginx.conf` and set your domain. The install scripts rewrite this file; if the example is missing, copy it from `git show HEAD:deploy/nginx.conf`.
+3. Uncomment the `443:443` line in `docker-compose.yml`.
+4. Run `docker compose up -d --force-recreate nginx` and allow port 443 in your firewall.
+
+Running an install script again overwrites steps 2 and 3. Earlier versions mapped 443 by default, so if you already use HTTPS, repeat step 3 after upgrading.
 
 ## License
 
