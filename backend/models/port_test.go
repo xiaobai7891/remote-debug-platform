@@ -44,6 +44,32 @@ func TestDeletePortWithDeviceLogs(t *testing.T) {
 	}
 }
 
+func TestSimultaneousConnectionsRegisterDeviceOnce(t *testing.T) {
+	port := newTestPort(t)
+	const n = 20
+	ids := make(chan int64, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			device, err := CreateOrUpdateDevice(port.UserID, port.ID, "dev-1", "Pixel", &DeviceInfo{})
+			if err != nil {
+				t.Error(err)
+				ids <- 0
+				return
+			}
+			ids <- device.ID
+		}()
+	}
+	first := <-ids
+	for i := 1; i < n; i++ {
+		if id := <-ids; id != first {
+			t.Errorf("got device id %d and %d for the same device", first, id)
+		}
+	}
+	if devices, _ := GetPortDevices(port.ID); len(devices) != 1 {
+		t.Errorf("registered %d devices, want 1", len(devices))
+	}
+}
+
 func TestGetExpiredPorts(t *testing.T) {
 	east := time.FixedZone("UTC+8", 8*3600)
 	west := time.FixedZone("UTC-8", -8*3600)

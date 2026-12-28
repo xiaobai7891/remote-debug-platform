@@ -30,35 +30,32 @@ type DeviceInfo struct {
 func CreateOrUpdateDevice(userID, portID int64, deviceID, deviceName string, info *DeviceInfo) (*Device, error) {
 	infoJSON, _ := json.Marshal(info)
 
-	// 检查设备是否存在
-	var existingID int64
-	err := DB.QueryRow(`SELECT id FROM devices WHERE port_id = ? AND device_id = ?`, portID, deviceID).Scan(&existingID)
-
-	if err == sql.ErrNoRows {
-		// 创建新设备
-		result, err := DB.Exec(
-			`INSERT INTO devices (user_id, port_id, device_id, device_name, device_info, status, connected_at)
-			 VALUES (?, ?, ?, ?, ?, 'online', CURRENT_TIMESTAMP)`,
-			userID, portID, deviceID, deviceName, string(infoJSON),
-		)
-		if err != nil {
-			return nil, err
-		}
-		id, _ := result.LastInsertId()
-		return GetDeviceByID(id)
-	}
-
-	// 更新已存在的设备
-	_, err = DB.Exec(
-		`UPDATE devices SET device_name = ?, device_info = ?, status = 'online', connected_at = CURRENT_TIMESTAMP
-		 WHERE id = ?`,
-		deviceName, string(infoJSON), existingID,
+	// 判断和新增放在一条语句里，避免同一设备同时连接时重复登记
+	_, err := DB.Exec(
+		`INSERT INTO devices (user_id, port_id, device_id)
+		 SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM devices WHERE port_id = ? AND device_id = ?)`,
+		userID, portID, deviceID, portID, deviceID,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	return GetDeviceByID(existingID)
+	var id int64
+	err = DB.QueryRow(`SELECT id FROM devices WHERE port_id = ? AND device_id = ?`, portID, deviceID).Scan(&id)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = DB.Exec(
+		`UPDATE devices SET device_name = ?, device_info = ?, status = 'online', connected_at = CURRENT_TIMESTAMP
+		 WHERE id = ?`,
+		deviceName, string(infoJSON), id,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return GetDeviceByID(id)
 }
 
 func GetDeviceByID(id int64) (*Device, error) {

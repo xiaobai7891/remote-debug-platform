@@ -46,9 +46,20 @@ func startTestPort(t *testing.T) (*PortManager, *models.Port) {
 	return pm, port
 }
 
-// connect 以设备 dev-1 的身份连接，返回连接和认证结果类型
+func countOnlineLogs(t *testing.T) int {
+	t.Helper()
+	var n int
+	if err := models.DB.QueryRow(`SELECT COUNT(*) FROM device_logs WHERE message = '设备上线'`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// connect 以设备 dev-1 的身份连接，返回连接和认证结果类型。
+// 认证成功时等到服务端写完上线日志才返回，否则测试结束后服务端可能还在访问数据库。
 func connect(t *testing.T, port int, token string) (*websocket.Conn, string) {
 	t.Helper()
+	before := countOnlineLogs(t)
 	conn, _, err := websocket.DefaultDialer.Dial(fmt.Sprintf("ws://127.0.0.1:%d", port), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +72,9 @@ func connect(t *testing.T, port int, token string) (*websocket.Conn, string) {
 	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	if err := conn.ReadJSON(&reply); err != nil {
 		t.Fatal(err)
+	}
+	if reply.Type == "auth_success" {
+		waitFor(t, "device registration", func() bool { return countOnlineLogs(t) > before })
 	}
 	return conn, reply.Type
 }
@@ -109,11 +123,11 @@ func TestReconnectedDeviceStaysOnlineWhenOldConnectionCloses(t *testing.T) {
 	pm, port := startTestPort(t)
 
 	oldConn, _ := connect(t, port.Port, port.Token)
-	waitFor(t, "first connection", func() bool { return pm.currentConn(port.Port) != nil })
 	first := pm.currentConn(port.Port)
-
 	connect(t, port.Port, port.Token)
-	waitFor(t, "second connection", func() bool { return pm.currentConn(port.Port) != first })
+	if pm.currentConn(port.Port) == first {
+		t.Fatal("second connection did not replace the first")
+	}
 
 	oldConn.Close()
 	time.Sleep(300 * time.Millisecond)
@@ -130,7 +144,6 @@ func TestExecAndHeartbeatCanWriteConcurrently(t *testing.T) {
 	const n = 500
 	pm, port := startTestPort(t)
 	conn, _ := connect(t, port.Port, port.Token)
-	waitFor(t, "connection", func() bool { return pm.currentConn(port.Port) != nil })
 
 	var wg sync.WaitGroup
 	wg.Add(2)
