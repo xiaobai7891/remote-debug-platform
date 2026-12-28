@@ -119,6 +119,17 @@ func createTables() error {
 	return nil
 }
 
+// GetOrCreateSecret 读取保存在 configs 表里的随机密钥，首次调用时生成
+func GetOrCreateSecret(key string) (string, error) {
+	_, err := DB.Exec(`INSERT OR IGNORE INTO configs (key, value) VALUES (?, ?)`, key, generateToken())
+	if err != nil {
+		return "", err
+	}
+	var value string
+	err = DB.QueryRow(`SELECT value FROM configs WHERE key = ?`, key).Scan(&value)
+	return value, err
+}
+
 func CloseDB() {
 	if DB != nil {
 		DB.Close()

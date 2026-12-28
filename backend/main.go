@@ -31,8 +31,18 @@ func main() {
 	}
 	defer models.CloseDB()
 
-	// 初始化管理员账号
-	initAdmin()
+	// 初始化密钥和管理员账号
+	if err := initJWTSecret(cfg); err != nil {
+		log.Fatalf("初始化 JWT 密钥失败: %v", err)
+	}
+	if err := initAdmin(cfg); err != nil {
+		log.Fatalf("初始化管理员账号失败: %v", err)
+	}
+
+	// 上次异常退出时设备可能仍标记为在线
+	if err := models.SetAllDevicesOffline(); err != nil {
+		log.Printf("重置设备状态失败: %v", err)
+	}
 
 	// 初始化端口管理器
 	pm := services.GetPortManager()
@@ -125,6 +135,9 @@ func main() {
 		utils.Success(c, gin.H{"status": "ok"})
 	})
 
+	// 前端页面
+	serveFrontend(r, "static")
+
 	// 优雅关闭
 	go func() {
 		sigChan := make(chan os.Signal, 1)
@@ -144,32 +157,4 @@ func main() {
 	if err := r.Run(addr); err != nil {
 		log.Fatalf("启动服务失败: %v", err)
 	}
-}
-
-// initAdmin 初始化管理员账号
-func initAdmin() {
-	cfg := config.Get()
-
-	// 检查管理员是否存在
-	exists, _ := models.UserExists(cfg.Admin.Username)
-	if exists {
-		return
-	}
-
-	// 创建管理员
-	hashedPassword, _ := utils.HashPassword(cfg.Admin.Password)
-	user, err := models.CreateUser(cfg.Admin.Username, hashedPassword, "admin@localhost")
-	if err != nil {
-		log.Printf("创建管理员账号失败: %v", err)
-		return
-	}
-
-	// 设置为管理员
-	user.Role = "admin"
-	user.Balance = 9999
-	user.MaxPorts = 100
-	user.MaxDevices = 1000
-	user.Update()
-
-	log.Printf("管理员账号已创建: %s / %s", cfg.Admin.Username, cfg.Admin.Password)
 }

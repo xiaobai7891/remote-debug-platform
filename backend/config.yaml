@@ -7,10 +7,10 @@ database:
 
 port_pool:
   min: 10000
-  max: 60000
+  max: 10099  # 用 Docker 部署时，要和 docker-compose.yml 里映射的端口范围一致
 
 jwt:
-  secret: "your-secret-key-change-in-production"
+  secret: ""  # 留空则自动生成随机密钥，保存在数据库里
   expire_hours: 168  # 7天
 
 pricing:
@@ -18,4 +18,4 @@ pricing:
 
 admin:
   username: "admin"
-  password: "admin123"
+  password: ""  # 留空则首次启动时随机生成，并在日志里显示一次
