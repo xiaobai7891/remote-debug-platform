@@ -140,6 +140,25 @@ func TestReconnectedDeviceStaysOnlineWhenOldConnectionCloses(t *testing.T) {
 	}
 }
 
+func TestLatencyIsMeasuredAfterConnecting(t *testing.T) {
+	_, port := startTestPort(t)
+	conn, _ := connect(t, port.Port, port.Token)
+
+	// 客户端只要在读消息，WebSocket 库就会自动回复 ping
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		conn.SetReadDeadline(time.Time{})
+		conn.ReadMessage()
+	}()
+	waitFor(t, "latency", func() bool {
+		devices, _ := models.GetPortDevices(port.ID)
+		return len(devices) == 1 && devices[0].LastPing > 0
+	})
+	conn.Close()
+	<-done
+}
+
 func TestExecAndHeartbeatCanWriteConcurrently(t *testing.T) {
 	const n = 500
 	pm, port := startTestPort(t)

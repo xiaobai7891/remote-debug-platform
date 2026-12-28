@@ -48,7 +48,7 @@
       </div>
       <div class="stat-chip">
         <span class="stat-label">AVG_LATENCY</span>
-        <span class="stat-value latency">{{ avgLatency }}ms</span>
+        <span class="stat-value latency">{{ avgLatency ? `${avgLatency}ms` : '-' }}</span>
       </div>
     </div>
 
@@ -112,7 +112,7 @@
         <el-table-column prop="last_ping" label="LATENCY" width="100">
           <template #default="{ row }">
             <span :class="['latency-value', getLatencyClass(row.last_ping)]">
-              {{ row.last_ping || 0 }}ms
+              {{ row.last_ping ? `${row.last_ping}ms` : '-' }}
             </span>
           </template>
         </el-table-column>
