@@ -250,6 +250,12 @@ func RenewPort(c *gin.Context) {
 		return
 	}
 
+	// 管理员停用的端口不能靠续费恢复
+	if port.Status == "disabled" {
+		utils.Error(c, 2004, "端口已被管理员停用")
+		return
+	}
+
 	// 计算费用
 	cfg := config.Get()
 	cost := cfg.Pricing.PortPerDay * float64(req.Days)
@@ -274,9 +280,10 @@ func RenewPort(c *gin.Context) {
 		return
 	}
 
-	// 如果端口已过期停止，重新启动
-	if port.Status == "expired" {
-		services.GetPortManager().StartPortListener(port)
+	// 过期端口已停止监听，续费后重新启动（已在监听时不会重复启动）
+	if err := services.GetPortManager().StartPortListener(port); err != nil {
+		utils.InternalError(c, "续费成功，但端口启动失败: "+err.Error())
+		return
 	}
 
 	utils.Success(c, port)
